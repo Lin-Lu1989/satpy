@@ -155,6 +155,7 @@ IMPORT_PATHS = {
     "KDTreeResampler": "satpy.resample.kdtree",
     "BilinearResampler": "satpy.resample.kdtree",
     "NativeResampler": "satpy.resample.native",
+    "GDALResampler": "satpy.resample.gdal",
     "BucketResamplerBase": "satpy.resample.bucket",
     "BucketAvg": "satpy.resample.bucket",
     "BucketSum": "satpy.resample.bucket",

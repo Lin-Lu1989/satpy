@@ -63,6 +63,7 @@ RESAMPLER_MODULES = [
     "satpy.resample.kdtree",
     "satpy.resample.bucket",
     "satpy.resample.ewa",
+    "satpy.resample.gdal"
 ]
 
 def _get_resampler_classes_from_module(import_path):
