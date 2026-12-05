@@ -56,6 +56,21 @@ enhancements:
     - name: gamma
       method: !!python/name:satpy.enhancements.contrast.gamma
       kwargs: {gamma: 1.6}
+  overview_spec:
+    standard_name: overview_spec
+    operations:
+    - name: reflectance_range
+      method: !!python/name:satpy.enhancements.contrast.stretch
+      kwargs:
+        stretch: crude
+        min_stretch: [ 0, 0, 300 ]
+        max_stretch: [ 110, 110, 215 ]
+    - name: linear_interpolation
+      method: !!python/name:satpy.enhancements.contrast.piecewise_linear_stretch
+      kwargs:
+       xp: [0., 25., 55., 100., 255.]
+       fp: [0., 90., 140., 175., 255.]
+       reference_scale_factor: 255
   ocean_color_default:
     standard_name: ocean_color
     operations:
