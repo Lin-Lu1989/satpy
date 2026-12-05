@@ -1,0 +1,12 @@
+sensor_name: visir/avhrr-2
+
+composites:
+  overview:
+    compositor: !!python/name:satpy.composites.core.GenericCompositor
+    prerequisites:
+    - wavelength: 0.6
+      modifiers: [sunz_corrected]
+    - wavelength: 0.8
+      modifiers: [sunz_corrected]
+    - 10.8
+    standard_name: overview_spec
