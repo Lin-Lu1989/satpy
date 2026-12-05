@@ -25,15 +25,11 @@ gdal.UseExceptions()
 
 
 class GDALResampler(PRBaseResampler):
-    def __init__(self, method=gdal.GRA_NearestNeighbour):
-        self.method = method
-        super().__init__()
+    def resample(self, data, cache_dir=None, mask_area=False, method=gdal.GRA_NearestNeighbour, **kwargs):
+        return super().resample(data, cache_dir=cache_dir, mask_area=mask_area, method=method, **kwargs)
 
-    def resample(self, data, cache_dir=None, mask_area=False, **kwargs):
-        return super().resample(data, cache_dir=cache_dir, mask_area=mask_area, **kwargs)
-
-    def compute(self, data, **kwargs):
-        warpped_array = gdalwarp_from_xarray(data, self.target_geo_def, self.method)
+    def compute(self, data, method, **kwargs):
+        warpped_array = gdalwarp_from_xarray(data, self.target_geo_def, method)
         d_arr = da.from_array(warpped_array, chunks=CHUNK_SIZE)
         new_data = xr.DataArray(d_arr, dims=data.dims)
         return _update_resampled_coords(data, new_data, self.target_geo_def)
