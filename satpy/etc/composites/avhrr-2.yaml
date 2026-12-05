@@ -10,3 +10,12 @@ composites:
       modifiers: [sunz_corrected]
     - 10.8
     standard_name: overview_spec
+  overview_day:
+    compositor: !!python/name:satpy.composites.fill.DayNightCompositor
+    prerequisites:
+      - overview
+    lim_low: 80
+    lim_high: 90
+    day_night: day_only
+    include_alpha: false
+    standard_name: no_enhancement_spec

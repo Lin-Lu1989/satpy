@@ -71,6 +71,11 @@ enhancements:
        xp: [0., 25., 55., 100., 255.]
        fp: [0., 90., 140., 175., 255.]
        reference_scale_factor: 255
+
+  no_enhancement:
+    standard_name: no_enhancement
+    operations: []
+
   ocean_color_default:
     standard_name: ocean_color
     operations:
