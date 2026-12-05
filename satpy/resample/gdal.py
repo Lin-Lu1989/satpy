@@ -1,7 +1,6 @@
 """Native resampler."""
 
 import warnings
-from math import lcm  # type: ignore
 
 import dask.array as da
 import numpy as np
@@ -19,10 +18,6 @@ from satpy.coords import add_crs_xy_coords
 
 CHUNK_SIZE = get_legacy_chunk_size()
 
-gdal.UseExceptions()
-
-
-
 
 class GDALResampler(PRBaseResampler):
     def resample(self, data, cache_dir=None, mask_area=False, method=gdal.GRA_NearestNeighbour, **kwargs):
@@ -35,13 +30,12 @@ class GDALResampler(PRBaseResampler):
         return _update_resampled_coords(data, new_data, self.target_geo_def)
 
 
-def _ensure_dask_array(d_arr):
-    if not isinstance(d_arr, da.Array):
-        d_arr = da.from_array(d_arr, chunks=CHUNK_SIZE)
-    return d_arr
-
 def gdalwarp_from_xarray(data: xr.DataArray, target_geo_def: AreaDefinition, method):
-    gdal.SetConfigOption("GDAL_GEOLOC_INVERSE_METHOD", "BACKMAP")
+    sensor=data.attrs.get("sensor", "")
+
+    gdal.UseExceptions()
+
+    gdal.SetConfigOption("GDAL_GEOLOC_INVERSE_METHOD", "QUADTREE" if "avhrr" in sensor else "BACKMAP")
     gdal.SetConfigOption("GDAL_GEOLOC_USE_MAX_ACCURACY", "YES")
     gdal.SetConfigOption("CHECK_WITH_INVERT_PROJ", "YES")
 
@@ -100,25 +94,11 @@ def gdalwarp_from_xarray(data: xr.DataArray, target_geo_def: AreaDefinition, met
                      "SAMPLE_STEPS=ALL",
                      "SOURCE_EXTRA=8",
                      "UNIFIED_SRC_NODATA=PARTIAL",
-                     "OPTIMIZE_SIZE=FALSE", ],
+                     "OPTIMIZE_SIZE=FALSE",
+                     "NUM_THREADS=ALL_CPUS",],
         warpMemoryLimit=4096,)
 
     return dst.ReadAsArray()
-
-    # area = get_area_def_from_raster(dst,
-    #                                 area_id=target_geo_def.area_id,
-    #                                 name=target_geo_def.description,
-    #                                 proj_id=target_geo_def.proj_id)
-    # coords = {key: value for key, value in data.coords.items() if key not in ("x", "y", "crs")
-    #           and not {"x", "y"}.intersection(value.dims)}
-    # result = xr.DataArray(
-    #     data=da.from_array(dst.ReadAsArray(), chunks="auto"),
-    #     dims=data.dims,
-    #     coords=coords,
-    #     attrs=data.attrs.copy(),
-    #     name=data.name,
-    # )
-
 
 def get_resampler_classes():
     return {"gdal": GDALResampler}
