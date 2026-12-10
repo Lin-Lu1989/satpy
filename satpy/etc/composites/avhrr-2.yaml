@@ -1,5 +1,18 @@
 sensor_name: visir/avhrr-2
 
+modifiers:
+  rayleigh_corrected:
+    modifier: !!python/name:satpy.modifiers.PSPRayleighReflectance
+    atmosphere: us-standard
+    aerosol_type: rayleigh_only
+    prerequisites:
+    - wavelength: 0.67
+      modifiers: [sunz_corrected]
+    - sensor_azimuth_angle
+    - sensor_zenith_angle
+    - solar_azimuth_angle
+    - solar_zenith_angle
+
 composites:
   overview:
     compositor: !!python/name:satpy.composites.core.GenericCompositor
@@ -10,10 +23,20 @@ composites:
       modifiers: [sunz_corrected]
     - 10.8
     standard_name: overview_spec
+
+  overview_corr:
+    compositor: !!python/name:satpy.composites.core.GenericCompositor
+    prerequisites:
+    - wavelength: 0.6
+      modifiers: [sunz_corrected, rayleigh_corrected]
+    - wavelength: 0.8
+      modifiers: [sunz_corrected]
+    - 10.8
+    standard_name: overview_spec
   overview_day:
     compositor: !!python/name:satpy.composites.fill.DayNightCompositor
     prerequisites:
-      - overview
+      - overview_corr
     lim_low: 80
     lim_high: 90
     day_night: day_only
