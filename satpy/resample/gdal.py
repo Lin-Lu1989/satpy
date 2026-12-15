@@ -144,14 +144,15 @@ def gdalwarp_gcp_from_xarray(data: xr.DataArray, target_geo_def: AreaDefinition,
             or lons.shape != lats.shape:
         raise ValueError("Invalid data or geolocation shape")
 
+    data_np_pos_lons = np.where(lons >= 0, data_np, 0)
+    data_np_neg_lons = np.where(lons < 0, data_np, 0)
+
     height, width = lons.shape
-    # 纵向采样，包含最后一行
     rows = np.arange(0, height, 50)
 
     if rows[-1] != height - 1:
         rows = np.append(rows, height - 1)
 
-    # 横向按照 NOAA CLASS 原始定位点采样
     if width == 409:  # GAC
         cols = np.arange(4, width, 8)
     elif width == 2048:  # LAC / HRPT / FRAC
@@ -200,24 +201,15 @@ def gdalwarp_gcp_from_xarray(data: xr.DataArray, target_geo_def: AreaDefinition,
     srs.ImportFromEPSG(4326)
     srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
 
-    src = gdal_array.OpenArray(data.values)
-    # src.SetMetadata({
-    #                  "SRS": srs.ExportToWkt(),
-    #                  "X_DATASET": geo_path,
-    #                  "Y_DATASET": geo_path,
-    #                  "X_BAND": 1,
-    #                  "Y_BAND": 2,
-    #                  "PIXEL_OFFSET": "0",
-    #                  "LINE_OFFSET": "0",
-    #                  "PIXEL_STEP": "1",
-    #                  "LINE_STEP": "1",
-    #                  "GEOREFERENCING_CONVENTION": "PIXEL_CENTER", }, "GEOLOCATION")
+    src = gdal_array.OpenArray(data_np)
+    pos_lons_src = gdal_array.OpenArray(data_np_pos_lons)
+    neg_lons_src = gdal_array.OpenArray(data_np_neg_lons)
 
     src.SetGCPs(gcps, srs.ExportToWkt())
 
-    dst = gdal.Warp(
+    pos_lons_dst = gdal.Warp(
         "",
-        src,
+        pos_lons_src,
         format="MEM",
         tps=True,
         srcAlpha=False,
@@ -227,8 +219,8 @@ def gdalwarp_gcp_from_xarray(data: xr.DataArray, target_geo_def: AreaDefinition,
         height=target_geo_def.height,
         targetAlignedPixels=False,
         resampleAlg=method,
-        srcNodata=float("nan"),
-        dstNodata=float("nan"),
+        # srcNodata=float("nan"),
+        # dstNodata=float("nan"),
         workingType=gdal.GDT_Float64,
         outputType=gdal.GDT_Float64,
         errorThreshold=0,
@@ -247,10 +239,42 @@ def gdalwarp_gcp_from_xarray(data: xr.DataArray, target_geo_def: AreaDefinition,
         warpMemoryLimit=4096,
     )
 
+    neg_lons_dst = gdal.Warp(
+        "",
+        neg_lons_src,
+        format="MEM",
+        tps=True,
+        srcAlpha=False,
+        dstSRS=target_geo_def.crs_wkt,
+        outputBounds=target_geo_def.area_extent,
+        width=target_geo_def.width,
+        height=target_geo_def.height,
+        targetAlignedPixels=False,
+        resampleAlg=method,
+        # srcNodata=float("nan"),
+        # dstNodata=float("nan"),
+        workingType=gdal.GDT_Float64,
+        outputType=gdal.GDT_Float64,
+        errorThreshold=0,
+        copyMetadata=False,
+        transformerOptions=["GCP_ANTIMERIDIAN_UNWRAP=AUTO",
+                            "ALLOW_BALLPARK=NO",
+                            "ONLY_BEST=YES", ],
+        warpOptions=["SRC_COORD_PRECISION=0",
+                     # "SAMPLE_GRID=YES",
+                     # "SAMPLE_STEPS=ALL",
+                     "SOURCE_EXTRA=16",
+                     "UNIFIED_SRC_NODATA=PARTIAL",
+                     "OPTIMIZE_SIZE=FALSE",
+                     "NUM_THREADS=ALL_CPUS",
+                     ],
+        warpMemoryLimit=4096,
+    )
+
     # if data.ndim == 3 and result.ndim == 2:
     #     result = result[np.newaxis, ...]
 
-    return dst.ReadAsArray()
+    return pos_lons_dst.ReadAsArray() + neg_lons_dst.ReadAsArray()
 
 def get_resampler_classes():
     return {"gdal": GDALResampler}
