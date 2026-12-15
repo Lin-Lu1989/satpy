@@ -72,8 +72,8 @@ enhancements:
        fp: [0., 90., 140., 175., 255.]
        reference_scale_factor: 255
 
-  no_enhancement:
-    standard_name: no_enhancement
+  no_enhancement_spec:
+    standard_name: no_enhancement_spec
     operations: []
 
   ocean_color_default:
