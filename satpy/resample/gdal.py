@@ -27,8 +27,9 @@ class GDALResampler(PRBaseResampler):
 
     def compute(self, data, method, **kwargs):
         sensor = data.attrs.get("sensor", "")
-        warpped_array = gdalwarp_gcp_from_xarray(data, self.target_geo_def, method) if "avhrr" in sensor else \
-            gdalwarp_from_xarray(data, self.target_geo_def, method)
+        # warpped_array = gdalwarp_gcp_from_xarray(data, self.target_geo_def, method) if "avhrr" in sensor else \
+        #     gdalwarp_from_xarray(data, self.target_geo_def, method)
+        warpped_array = gdalwarp_from_xarray(data, self.target_geo_def, method)
 
         d_arr = da.from_array(warpped_array, chunks=CHUNK_SIZE)
         new_data = xr.DataArray(d_arr, dims=data.dims)
@@ -236,8 +237,8 @@ def gdalwarp_gcp_from_xarray(data: xr.DataArray, target_geo_def: AreaDefinition,
                             "ALLOW_BALLPARK=NO",
                             "ONLY_BEST=YES",],
         warpOptions=["SRC_COORD_PRECISION=0",
-                     "SAMPLE_GRID=YES",
-                     "SAMPLE_STEPS=ALL",
+                     # "SAMPLE_GRID=YES",
+                     # "SAMPLE_STEPS=ALL",
                      "SOURCE_EXTRA=16",
                      "UNIFIED_SRC_NODATA=PARTIAL",
                      "OPTIMIZE_SIZE=FALSE",
@@ -246,8 +247,8 @@ def gdalwarp_gcp_from_xarray(data: xr.DataArray, target_geo_def: AreaDefinition,
         warpMemoryLimit=4096,
     )
 
-    if data.ndim == 3 and result.ndim == 2:
-        result = result[np.newaxis, ...]
+    # if data.ndim == 3 and result.ndim == 2:
+    #     result = result[np.newaxis, ...]
 
     return dst.ReadAsArray()
 
