@@ -27,9 +27,9 @@ class GDALResampler(PRBaseResampler):
 
     def compute(self, data, method, **kwargs):
         sensor = data.attrs.get("sensor", "")
-        # warpped_array = gdalwarp_gcp_from_xarray(data, self.target_geo_def, method) if "avhrr" in sensor else \
-        #     gdalwarp_from_xarray(data, self.target_geo_def, method)
-        warpped_array = gdalwarp_from_xarray(data, self.target_geo_def, method)
+        warpped_array = gdalwarp_gcp_from_xarray(data, self.target_geo_def, method) if "avhrr" in sensor else \
+            gdalwarp_from_xarray(data, self.target_geo_def, method)
+        # warpped_array = gdalwarp_from_xarray(data, self.target_geo_def, method)
 
         d_arr = da.from_array(warpped_array, chunks=CHUNK_SIZE)
         new_data = xr.DataArray(d_arr, dims=data.dims)
@@ -205,7 +205,19 @@ def gdalwarp_gcp_from_xarray(data: xr.DataArray, target_geo_def: AreaDefinition,
     pos_lons_src = gdal_array.OpenArray(data_np_pos_lons)
     neg_lons_src = gdal_array.OpenArray(data_np_neg_lons)
 
-    src.SetGCPs(gcps, srs.ExportToWkt())
+    # src.SetGCPs(gcps, srs.ExportToWkt())
+
+    pos_gcps = []
+    neg_gcps = []
+
+    for gcp in gcps:
+        if gcp.GCPX >= 0:
+            pos_gcps.append(gcp)
+        else:
+            neg_gcps.append(gcp)
+
+    pos_lons_src.SetGCPs(pos_gcps, srs.ExportToWkt())
+    neg_lons_src.SetGCPs(neg_gcps, srs.ExportToWkt())
 
     pos_lons_dst = gdal.Warp(
         "",
@@ -229,8 +241,8 @@ def gdalwarp_gcp_from_xarray(data: xr.DataArray, target_geo_def: AreaDefinition,
                             "ALLOW_BALLPARK=NO",
                             "ONLY_BEST=YES",],
         warpOptions=["SRC_COORD_PRECISION=0",
-                     # "SAMPLE_GRID=YES",
-                     # "SAMPLE_STEPS=ALL",
+                     "SAMPLE_GRID=YES",
+                     "SAMPLE_STEPS=ALL",
                      "SOURCE_EXTRA=16",
                      "UNIFIED_SRC_NODATA=PARTIAL",
                      "OPTIMIZE_SIZE=FALSE",
@@ -261,8 +273,8 @@ def gdalwarp_gcp_from_xarray(data: xr.DataArray, target_geo_def: AreaDefinition,
                             "ALLOW_BALLPARK=NO",
                             "ONLY_BEST=YES", ],
         warpOptions=["SRC_COORD_PRECISION=0",
-                     # "SAMPLE_GRID=YES",
-                     # "SAMPLE_STEPS=ALL",
+                     "SAMPLE_GRID=YES",
+                     "SAMPLE_STEPS=ALL",
                      "SOURCE_EXTRA=16",
                      "UNIFIED_SRC_NODATA=PARTIAL",
                      "OPTIMIZE_SIZE=FALSE",
